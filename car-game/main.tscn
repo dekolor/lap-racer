@@ -1,0 +1,143 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1"]
+[ext_resource type="Script" path="res://track.gd" id="2"]
+[ext_resource type="PackedScene" path="res://car.tscn" id="3"]
+[ext_resource type="Shader" path="res://sky.gdshader" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sky/sky.hdr" id="6"]
+[ext_resource type="Script" path="res://scenery.gd" id="5"]
+
+[sub_resource type="SystemFont" id="font"]
+font_names = PackedStringArray("Bahnschrift", "Segoe UI", "Arial")
+font_weight = 600
+
+[sub_resource type="Theme" id="theme"]
+default_font = SubResource("font")
+
+[sub_resource type="ShaderMaterial" id="sky_mat"]
+shader = ExtResource("4")
+shader_parameter/photo = ExtResource("6")
+shader_parameter/energy = 1.0
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+radiance_size = 4
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+sky_rotation = Vector3(0, 2.88, 0)
+ambient_light_source = 3
+ambient_light_sky_contribution = 1.0
+tonemap_mode = 4
+tonemap_exposure = 1.1
+ssao_enabled = true
+ssao_radius = 1.2
+ssao_intensity = 2.2
+ssil_enabled = true
+ssil_radius = 4.0
+glow_enabled = true
+glow_intensity = 0.35
+glow_bloom = 0.0
+glow_hdr_threshold = 1.6
+fog_enabled = true
+fog_light_color = Color(0.6, 0.66, 0.74, 1)
+fog_density = 0.0009
+fog_aerial_perspective = 0.4
+fog_sun_scatter = 0.05
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 1.15
+
+[sub_resource type="WorldBoundaryShape3D" id="ground_shape"]
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48.2, 131, 0)
+light_color = Color(1, 0.95, 0.87, 1)
+light_energy = 3.0
+light_angular_distance = 0.5
+shadow_enabled = true
+directional_shadow_max_distance = 160.0
+
+[node name="Ground" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Ground"]
+position = Vector3(0, 0.03, 0)
+shape = SubResource("ground_shape")
+
+[node name="Track" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="Scenery" type="Node3D" parent="."]
+script = ExtResource("5")
+
+[node name="Car" parent="." instance=ExtResource("3")]
+
+[node name="Camera" type="Camera3D" parent="."]
+physics_interpolation_mode = 2
+far = 1500.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Times" type="Label" parent="HUD"]
+offset_left = 28.0
+offset_top = 20.0
+offset_right = 400.0
+offset_bottom = 180.0
+theme_override_font_sizes/font_size = 20
+theme = SubResource("theme")
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/shadow_outline_size = 3
+
+[node name="Speed" type="Label" parent="HUD"]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -428.0
+offset_top = -96.0
+offset_right = -28.0
+offset_bottom = -20.0
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 52
+theme = SubResource("theme")
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/shadow_outline_size = 3
+
+[node name="Keys" type="Label" parent="HUD"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -52.0
+offset_right = 800.0
+offset_bottom = -20.0
+text = "WASD / arrows: drive    Space: handbrake    R: back to track    M: sound on/off    F11: full screen"
+theme_override_font_sizes/font_size = 14
+theme = SubResource("theme")
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/shadow_outline_size = 3
+
+[node name="Message" type="Label" parent="HUD"]
+anchor_right = 1.0
+offset_top = 120.0
+offset_bottom = 240.0
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 30
+theme = SubResource("theme")
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/shadow_outline_size = 3

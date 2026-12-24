@@ -1,0 +1,8 @@
+.godot/
+*.translation
+.mcp/
+lanes/
+asset-downloads/
+node_modules/
+.mcp.json
+.env
