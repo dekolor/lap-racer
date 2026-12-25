@@ -1,0 +1,33 @@
+name: Get Godot
+description: Puts Godot in godot/ and the browser export template in export-files/
+
+runs:
+  using: composite
+  steps:
+    - name: Restore Godot
+      id: godot
+      uses: actions/cache@v6
+      with:
+        path: |
+          godot
+          export-files
+        key: godot-web-${{ env.GODOT_VERSION }}
+
+    - name: Download Godot
+      if: steps.godot.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p downloads godot export-files
+        cd downloads
+        base=https://github.com/godotengine/godot/releases/download/$GODOT_VERSION
+        engine=Godot_v${GODOT_VERSION}_linux.x86_64.zip
+        templates=Godot_v${GODOT_VERSION}_export_templates.tpz
+        curl --fail --location --retry 3 --remote-name-all "$base/$engine" "$base/$templates" "$base/SHA512-SUMS.txt"
+        grep -E " \*?($engine|$templates)$" SHA512-SUMS.txt > wanted.txt
+        test "$(wc -l < wanted.txt)" = 2
+        sha512sum --check wanted.txt
+        unzip -p "$engine" > ../godot/godot
+        unzip -j "$templates" templates/web_nothreads_release.zip -d ../export-files
+        chmod +x ../godot/godot
+        cd ..
+        rm -r downloads
