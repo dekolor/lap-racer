@@ -29,6 +29,12 @@ jobs:
 
       - uses: ./.github/actions/godot
 
+      - name: Restore prepared models and textures
+        uses: actions/cache@v6
+        with:
+          path: car-game/.godot
+          key: game-files-${{ env.GODOT_VERSION }}-${{ hashFiles('car-game/assets/**') }}
+
       - name: Test the game
         run: node tests/run.mjs "$PWD/godot/godot" game
 
