@@ -8,8 +8,8 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
 
 createServer((request, response) => {
 	const name = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-	if (request.method === 'PUT' && name === '/shaders.json') {
-		request.pipe(createWriteStream(join(here, 'shaders.json'))).on('finish', () => response.writeHead(204).end());
+	if (request.method === 'PUT' && ['/shaders.json', '/phone-shaders.json'].includes(name)) {
+		request.pipe(createWriteStream(join(here, name.slice(1)))).on('finish', () => response.writeHead(204).end());
 		return;
 	}
 	const file = normalize(join(root, name === '/' ? 'index.html' : name));

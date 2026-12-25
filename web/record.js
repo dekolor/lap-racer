@@ -79,7 +79,7 @@ if (new URLSearchParams(location.search).has('record')) {
 			return [vertex, fragment, entry.attributes, entry.feedback, entry.drawn ? 1 : 0, uniforms.add(entry.uniforms), blocks.add(entry.blocks)];
 		});
 		const body = JSON.stringify({ context, extensions, lines: lines.list(), shaders: shaders.list(), uniforms: uniforms.list(), blocks: blocks.list(), programs: list });
-		const answer = await fetch('/shaders.json', { method: 'PUT', body });
+		const answer = await fetch(Phone.light ? '/phone-shaders.json' : '/shaders.json', { method: 'PUT', body });
 		console.log('RECORDED', list.length, 'programs', list.filter((entry) => entry[4]).length, 'drawn', answer.status);
 	}
 }

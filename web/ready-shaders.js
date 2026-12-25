@@ -11,6 +11,10 @@ window.ReadyShaders = (() => {
 	const plans = new WeakMap();
 	const stats = { ready: 0, postponed: 0, late: 0, unknown: 0 };
 	const real = {};
+	const methods = [];
+	for (const name in GL) {
+		methods.push(name);
+	}
 	let active = null;
 
 	class PromisedLocation {
@@ -189,7 +193,8 @@ window.ReadyShaders = (() => {
 		replace('uniformBlockBinding', (original) => function (program, index, binding) {
 			const promise = postponed.get(program);
 			if (promise) {
-				promise.calls.set(`block ${index}`, () => original.call(this, program, index, binding));
+				const name = Object.keys(promise.entry.blocks).find((each) => promise.entry.blocks[each] === index);
+				promise.calls.set(`block ${index}`, () => original.call(this, program, real.getUniformBlockIndex.call(this, program, name), binding));
 				return;
 			}
 			original.call(this, standIns.get(program) ?? program, index, binding);
@@ -212,7 +217,7 @@ window.ReadyShaders = (() => {
 	}
 
 	function interceptDrawing() {
-		const setters = Object.getOwnPropertyNames(GL).filter((name) => /^uniform(Matrix)?\d/.test(name));
+		const setters = methods.filter((name) => /^uniform(Matrix)?\d/.test(name));
 		for (const name of setters) {
 			replace(name, (original) => function (location, ...values) {
 				if (!(location instanceof PromisedLocation)) {
@@ -235,6 +240,15 @@ window.ReadyShaders = (() => {
 		}
 	}
 
+	function asWrittenHere(gl) {
+		const views = gl.getSupportedExtensions().includes('OVR_multiview2');
+		const lights = Math.min(256, Math.floor(gl.getParameter(gl.MAX_UNIFORM_BLOCK_SIZE) / 256));
+		return (text) => {
+			const fitting = text.replace(/^#define MAX_LIGHTS \d+$/m, `#define MAX_LIGHTS ${lights}`);
+			return views ? fitting : fitting.replace(/(#ifdef USE_MULTIVIEW\n)#if defined\(GL_OVR_multiview2\)[^]*?#define ViewIndex gl_ViewID_OVR\n/, '$1#define EMULATE_MULTIVIEW\n');
+		};
+	}
+
 	async function prepare(canvas, list, jobs, onProgress) {
 		const gl = canvas.getContext('webgl2', list.context);
 		if (!gl) {
@@ -242,7 +256,8 @@ window.ReadyShaders = (() => {
 		}
 		list.extensions.forEach((name) => gl.getExtension(name));
 		const parallel = gl.getExtension('KHR_parallel_shader_compile');
-		const texts = list.shaders.map((lines) => lines.map((line) => list.lines[line]).join('\n'));
+		const adapt = asWrittenHere(gl);
+		const texts = list.shaders.map((lines) => adapt(lines.map((line) => list.lines[line]).join('\n')));
 		texts.forEach((text) => known.add(text));
 		const wanted = [];
 		for (const [vertex, fragment, attributes, feedback, drawn, uniforms, blocks] of list.programs) {
@@ -294,8 +309,14 @@ window.ReadyShaders = (() => {
 		}
 	}
 
+	function forgetUnused(canvas) {
+		const gl = canvas.getContext('webgl2');
+		finished.forEach((program) => real.deleteProgram.call(gl, program));
+		finished.clear();
+	}
+
 	interceptShaders();
 	interceptPrograms();
 	interceptDrawing();
-	return { prepare, stats };
+	return { prepare, forgetUnused, stats };
 })();
