@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lap Racer</title>
+<style>
+html, body { margin: 0; height: 100%; background: #0e0f12; overflow: hidden; }
+canvas { display: block; touch-action: none; }
+canvas:focus { outline: none; }
+#cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; box-sizing: border-box; background: #0e0f12; color: #f2f2f0; font: 17px/1.5 Bahnschrift, "Segoe UI", sans-serif; text-align: center; }
+#cover h1 { margin: 0; font-size: clamp(34px, 6vw, 60px); font-weight: 600; }
+#cover p { margin: 0; color: #b4b6bb; max-width: 34em; }
+#track { width: min(420px, 80vw); height: 6px; background: #2b2d33; }
+#bar { width: 0; height: 100%; background: #d9140f; }
+#cover.failed #track { display: none; }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="cover">
+<h1>Lap Racer</h1>
+<div id="track" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div>
+<p id="note">Loading the track</p>
+<p>W A S D or arrows to drive, Space for the handbrake, M for sound</p>
+</div>
+<noscript>This game needs JavaScript.</noscript>
+<script src="joined-files.js"></script>
+<script src="ready-shaders.js"></script>
+<script src="$GODOT_URL"></script>
+<script>
+const settings = $GODOT_CONFIG;
+const cover = document.getElementById('cover');
+const note = document.getElementById('note');
+const parts = { download: 0, shaders: 0 };
+
+function show(part, value) {
+	parts[part] = Math.max(parts[part], value);
+	const percent = Math.round((parts.download * 0.6 + parts.shaders * 0.4) * 100);
+	document.getElementById('bar').style.width = percent + '%';
+	document.getElementById('track').setAttribute('aria-valuenow', percent);
+	const waiting = 'Getting the graphics ready for your computer';
+	if (parts.download >= 1 && parts.shaders < 1 && note.textContent !== waiting) {
+		note.textContent = waiting;
+	}
+}
+
+function fail(text) {
+	cover.style.display = 'flex';
+	cover.classList.add('failed');
+	note.textContent = text;
+}
+
+async function prepareShaders(canvas) {
+	try {
+		const answer = await fetch('shaders.json');
+		if (answer.ok) {
+			const jobs = 4;
+			await ReadyShaders.prepare(canvas, await answer.json(), jobs, (value) => show('shaders', value));
+		}
+	} catch (problem) {
+		console.warn(problem);
+	}
+	show('shaders', 1);
+}
+
+async function begin() {
+	const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+	if (missing.length) {
+		fail('This browser cannot run the game. Use a recent version of Chrome, Edge or Firefox. Missing: ' + missing.join(', '));
+		return;
+	}
+	const pack = settings.mainPack || settings.executable + '.pck';
+	settings.onProgress = (loaded, total) => show('download', total ? loaded / total : 0);
+	const engine = new Engine(settings);
+	await Promise.all([
+		engine.init(settings.executable),
+		engine.preloadFile(pack, pack),
+		prepareShaders(document.getElementById('canvas')),
+	]);
+	note.textContent = 'Starting the engine';
+	await new Promise((resolve) => { setTimeout(resolve, 60); });
+	await engine.start({ args: ['--main-pack', pack, ...settings.args] });
+	cover.style.display = 'none';
+}
+
+begin().catch((problem) => fail('The game could not start. ' + (problem?.message ?? problem)));
+</script>
+</body>
+</html>

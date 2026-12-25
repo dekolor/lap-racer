@@ -1,5 +1,6 @@
 extends Camera3D
 
+const BrowserLook := preload("res://browser_look.gd")
 const HEIGHT := 1.9
 const DISTANCE_SLOW := 5.3
 const DISTANCE_FAST := 6.3
@@ -27,7 +28,7 @@ var _jolt := Vector3.ZERO
 var _jolt_speed := Vector3.ZERO
 var _before := Transform3D.IDENTITY
 var _wobble := FastNoiseLite.new()
-var _blur := preload("res://motion_blur.gd").new()
+var _blur: Object
 
 @onready var car: VehicleBody3D = $"../Car"
 @onready var track: Node3D = $"../Track"
@@ -37,8 +38,13 @@ var _blur := preload("res://motion_blur.gd").new()
 func _ready() -> void:
 	_wobble.frequency = 1.0
 	_wobble.fractal_type = FastNoiseLite.FRACTAL_NONE
-	compositor = Compositor.new()
-	compositor.compositor_effects = [_blur]
+	if BrowserLook.active():
+		_blur = load("res://browser_motion_blur.gd").new()
+		add_child(_blur)
+	else:
+		_blur = load("res://motion_blur.gd").new()
+		compositor = Compositor.new()
+		compositor.compositor_effects = [_blur]
 	car.bumped.connect(_on_bumped)
 
 
@@ -52,6 +58,11 @@ func snap() -> void:
 	_jolt_speed = Vector3.ZERO
 	_before = _steady(pose)
 	global_transform = _before
+
+
+func preview(pose: Transform3D) -> void:
+	global_transform = pose
+	_blur.expose(pose, pose.translated_local(Vector3(0, 0, 0.4)), car.global_transform, self, 1.0 / 60.0)
 
 
 func follow(delta: float) -> void:

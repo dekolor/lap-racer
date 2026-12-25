@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#include "res://colour_space.gdshaderinc"
+
 uniform vec3 colour : source_color = vec3(0.8);
 uniform vec3 band : source_color = vec3(0.05, 0.1, 0.3);
 varying float fold;
@@ -14,8 +16,9 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = mix(colour, band, step(0.36, UV.y) * step(UV.y, 0.64)) * (0.85 + 0.2 * fold);
-	BACKLIGHT = ALBEDO * 0.4;
+	vec3 cloth = mix(to_light(colour), to_light(band), step(0.36, UV.y) * step(UV.y, 0.64)) * (0.85 + 0.2 * fold);
+	ALBEDO = to_output(cloth);
+	BACKLIGHT = to_output(cloth * 0.4);
 	ROUGHNESS = 0.8;
 	SPECULAR = 0.2;
 }

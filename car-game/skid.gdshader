@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode depth_draw_never, cull_disabled;
 
+#include "res://colour_space.gdshaderinc"
+
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform float now = 0.0;
 uniform float clock_length = 128.0;
@@ -23,7 +25,7 @@ void fragment() {
 	float edge = smoothstep(0.0, 0.18, UV.x) * smoothstep(1.0, 0.82, UV.x);
 	float grain = texture(noise, vec2(UV.x * 0.05, along * 0.13)).r;
 	float ribs = 0.86 + 0.14 * cos(UV.x * 25.0);
-	ALBEDO = vec3(0.011, 0.011, 0.012);
+	ALBEDO = to_output(vec3(0.011, 0.011, 0.012));
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.12;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);

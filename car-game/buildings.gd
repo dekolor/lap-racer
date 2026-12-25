@@ -1,5 +1,6 @@
 extends Node3D
 
+const BrowserLook := preload("res://browser_look.gd")
 const Kit := preload("res://kit.gd")
 const GARAGE_FLOOR := Rect2(-39.3, -25, 10, 48)
 const BAY := 6.0
@@ -216,7 +217,7 @@ func _seats(at: Transform3D) -> void:
 	many.instance_count = spots.size()
 	for i in spots.size():
 		many.set_instance_transform(i, spots[i])
-		many.set_instance_color(i, colours[i])
+		many.set_instance_color(i, colours[i].linear_to_srgb() if BrowserLook.active() else colours[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
 	add_child(node)

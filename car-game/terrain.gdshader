@@ -1,5 +1,7 @@
 shader_type spatial;
 
+#include "res://colour_space.gdshaderinc"
+
 uniform sampler2D noise : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D turf_colour : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D turf_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -21,8 +23,8 @@ void fragment() {
 	vec2 p = world.xz;
 	float large = texture(noise, p * 0.0043).r;
 	float medium = texture(noise, p * 0.031).r;
-	vec3 turf = texture(turf_colour, p * 0.37).rgb;
-	turf = mix(turf, texture(turf_colour, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p * 0.09).rgb, 0.4);
+	vec3 turf = to_light(texture(turf_colour, p * 0.37).rgb);
+	turf = mix(turf, to_light(texture(turf_colour, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p * 0.09).rgb), 0.4);
 	float value = dot(turf, vec3(0.35, 0.6, 0.05));
 	vec3 lush = value * vec3(0.95, 1.45, 0.36);
 	vec3 dry = value * vec3(1.65, 1.6, 0.62);
@@ -31,7 +33,7 @@ void fragment() {
 	colour = mix(colour, vec3(0.028, 0.036, 0.013) * (0.6 + 0.8 * medium), woods * 0.85);
 	float slope = 1.0 - normalize(world_normal).y;
 	colour = mix(colour, vec3(0.13, 0.115, 0.095) * (0.6 + 0.8 * medium), smoothstep(0.26, 0.46, slope));
-	ALBEDO = colour;
+	ALBEDO = to_output(colour);
 	vec3 arm = texture(turf_arm, p * 0.37).rgb;
 	AO = arm.r;
 	ROUGHNESS = arm.g;
