@@ -14,6 +14,7 @@ const JACARANDA := 5
 const FIR_TINT := Vector3(1.0, 1.0, 1.0)
 const SMALL_TINT := Vector3(1.0, 1.0, 1.0)
 const BIG_TINT := Vector3(1.0, 1.0, 1.0)
+const BrowserLook := preload("res://browser_look.gd")
 const Buildings := preload("res://buildings.gd")
 const Trackside := preload("res://trackside.gd")
 
@@ -41,7 +42,8 @@ func _ready() -> void:
 	_build_rail()
 	_build_tyre_walls()
 	_build_pit_wall()
-	_build_reflections()
+	if not BrowserLook.light():
+		_build_reflections()
 
 
 func ground_height(x: float, z: float) -> float:
@@ -106,6 +108,7 @@ func _build_grass() -> void:
 func _plant(mesh: Mesh, chunk: int, chunks: int, side: float, amount: int, reach: Vector2, crowd: float, grow: Vector2, seen_to: float) -> void:
 	var middle: Transform3D = track.pose_at((chunk + 0.5) * track.length / chunks)
 	var origin := middle * Vector3(side * 12.0, 0, 0)
+	var keep := 3 if BrowserLook.light() else 1
 	var buffer := PackedFloat32Array()
 	var count := 0
 	for i in amount:
@@ -116,6 +119,8 @@ func _plant(mesh: Mesh, chunk: int, chunks: int, side: float, amount: int, reach
 			continue
 		var turn := random.randf() * TAU
 		var size := random.randf_range(grow.x, grow.y)
+		if i % keep:
+			continue
 		var c := cos(turn) * size
 		var s := sin(turn) * size
 		buffer.append_array([c, 0, s, spot.x - origin.x, 0, size, 0, 0, -s, 0, c, spot.z - origin.z])
@@ -131,7 +136,7 @@ func _plant(mesh: Mesh, chunk: int, chunks: int, side: float, amount: int, reach
 	node.multimesh = many
 	node.position = origin
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.visibility_range_end = seen_to
+	node.visibility_range_end = seen_to * (0.6 if BrowserLook.light() else 1.0)
 	add_child(node)
 
 
@@ -255,6 +260,7 @@ func _build_trees() -> void:
 				mesh.surface_set_material(i, kind.skins[i])
 			kind[level] = mesh
 
+	var near := NEAR_TREES * (0.45 if BrowserLook.light() else 1.0)
 	var trunks := StaticBody3D.new()
 	add_child(trunks)
 	var planted := 0
@@ -269,8 +275,8 @@ func _build_trees() -> void:
 		var pose := _tree_pose(spot, kind.grow)
 		spots[pick].append(pose)
 		planted += 1
-		_tree_level(kind._near, pose, 0.0, NEAR_TREES)
-		_tree_level(kind._mid, pose, NEAR_TREES, FAR_TREES)
+		_tree_level(kind._near, pose, 0.0, near)
+		_tree_level(kind._mid, pose, near, FAR_TREES)
 		var shape := CylinderShape3D.new()
 		shape.radius = kind.trunk
 		shape.height = 4.0

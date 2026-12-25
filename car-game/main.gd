@@ -1,6 +1,7 @@
 extends Node3D
 
 const BrowserLook := preload("res://browser_look.gd")
+const TouchControls := preload("res://touch_controls.gd")
 const SECTORS := 12
 const START_OFFSET := -10.0
 const FLIP_RESET_TIME := 1.5
@@ -11,6 +12,9 @@ var lap_time := 0.0
 var last_time := 0.0
 var best_time := 0.0
 var next_sector := 0
+var warming_up := false
+var touch: TouchControls
+var resolution: RefCounted
 
 var _flipped_for := 0.0
 var _message_for := 0.0
@@ -30,28 +34,39 @@ func _enter_tree() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_sound"):
-		AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
+		toggle_sound()
 	elif event.is_action_pressed("fullscreen"):
 		var full := get_window().mode == Window.MODE_FULLSCREEN
 		get_window().mode = Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
 
 
+func toggle_sound() -> void:
+	AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
+
+
 func _ready() -> void:
 	if BrowserLook.active():
 		BrowserLook.apply(($Environment as WorldEnvironment).environment, $Sun)
+	if BrowserLook.light():
+		BrowserLook.lighten(self)
 	best_time = _load_best()
 	car.place_at(track.pose_at(START_OFFSET).translated(Vector3.UP * 0.1))
 	camera.snap()
+	touch = TouchControls.new()
+	add_child(touch)
 	if BrowserLook.active():
 		await _warm_up()
-	_show_message("Hold W or Up to drive\nCross the line to start the clock", 6.0)
+	var hint := "" if touch.shown else "Hold W or Up to drive\n"
+	_show_message(hint + "Cross the line to start the clock", 6.0)
 
 
 func _warm_up() -> void:
+	warming_up = true
 	var cover: CanvasLayer = preload("res://browser_warm_up.gd").new()
 	add_child(cover)
 	cover.run(self)
 	await cover.finished
+	warming_up = false
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("window.dispatchEvent(new Event('gameready'))")
 
@@ -72,6 +87,8 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	camera.follow(delta)
+	if resolution and resolution.note(delta):
+		get_viewport().scaling_3d_scale = resolution.scale
 	speed_label.text = "%d km/h" % roundi(absf(car.speed) * 3.6)
 	times_label.text = "Lap %d\nTime  %s\nLast   %s\nBest   %s" % [
 		lap, _format(lap_time), _format(last_time), _format(best_time)]
