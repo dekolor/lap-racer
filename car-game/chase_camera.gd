@@ -39,8 +39,9 @@ func _ready() -> void:
 	_wobble.frequency = 1.0
 	_wobble.fractal_type = FastNoiseLite.FRACTAL_NONE
 	if BrowserLook.active():
-		_blur = load("res://browser_motion_blur.gd").new()
-		add_child(_blur)
+		if not BrowserLook.light():
+			_blur = load("res://browser_motion_blur.gd").new()
+			add_child(_blur)
 	else:
 		_blur = load("res://motion_blur.gd").new()
 		compositor = Compositor.new()
@@ -62,7 +63,8 @@ func snap() -> void:
 
 func preview(pose: Transform3D) -> void:
 	global_transform = pose
-	_blur.expose(pose, pose.translated_local(Vector3(0, 0, 0.4)), car.global_transform, self, 1.0 / 60.0)
+	if _blur:
+		_blur.expose(pose, pose.translated_local(Vector3(0, 0, 0.4)), car.global_transform, self, 1.0 / 60.0)
 
 
 func follow(delta: float) -> void:
@@ -77,7 +79,8 @@ func follow(delta: float) -> void:
 	global_transform = steady
 	_add_shaking(delta)
 	var jumped := steady.origin.distance_to(_before.origin) > 8.0
-	_blur.expose(steady, steady if jumped else _before, pose, self, delta)
+	if _blur:
+		_blur.expose(steady, steady if jumped else _before, pose, self, delta)
 	_before = steady
 
 

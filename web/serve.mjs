@@ -8,8 +8,8 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
 
 createServer((request, response) => {
 	const name = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-	if (request.method === 'PUT' && name === '/shaders.json') {
-		request.pipe(createWriteStream(join(here, 'shaders.json'))).on('finish', () => response.writeHead(204).end());
+	if (request.method === 'PUT' && ['/shaders.json', '/phone-shaders.json'].includes(name)) {
+		request.pipe(createWriteStream(join(here, name.slice(1)))).on('finish', () => response.writeHead(204).end());
 		return;
 	}
 	const file = normalize(join(root, name === '/' ? 'index.html' : name));
@@ -19,4 +19,4 @@ createServer((request, response) => {
 	}
 	response.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Content-Length': statSync(file).size, 'Cache-Control': 'no-store' });
 	createReadStream(file).pipe(response);
-}).listen(8060, '127.0.0.1');
+}).listen(Number(process.argv[2] ?? 8060), '127.0.0.1');

@@ -1,5 +1,6 @@
 extends Node3D
 
+const BrowserLook := preload("res://browser_look.gd")
 const SMOKE := Color(0.8, 0.8, 0.82)
 const DUST := Color(0.44, 0.38, 0.28)
 
@@ -45,7 +46,7 @@ func _physics_process(_delta: float) -> void:
 func _set_amount(particles: GPUParticles3D, amount: float) -> void:
 	particles.emitting = amount > 0.02
 	if particles.emitting:
-		particles.amount_ratio = amount
+		particles.amount_ratio = amount * (0.5 if BrowserLook.light() else 1.0)
 
 
 func _puffs(at: Vector3, tint: Color, amount: int, life: float, size: float, thickness: float) -> GPUParticles3D:

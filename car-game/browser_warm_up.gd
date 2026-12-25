@@ -2,6 +2,7 @@ extends CanvasLayer
 
 signal finished
 
+const BrowserLook := preload("res://browser_look.gd")
 const STOPS := 12
 const FRAMES := 120
 
@@ -24,7 +25,7 @@ func _init() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 26)
 	middle.add_child(title)
-	_bar.custom_minimum_size = Vector2(420, 6)
+	_bar.custom_minimum_size = Vector2(300 if BrowserLook.light() else 420, 6)
 	_bar.max_value = FRAMES
 	_bar.show_percentage = false
 	for look: Array in [["background", Color(1, 1, 1, 0.15)], ["fill", Color(0.85, 0.08, 0.07)]]:
