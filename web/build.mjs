@@ -83,6 +83,7 @@ setPriority(0, constants.priority.PRIORITY_LOW);
 copyGame(game, copy);
 cpSync(join(root, 'export-files'), join(work, 'export-files'), { recursive: true });
 mkdirSync(join(work, 'web'), { recursive: true });
+mkdirSync(out, { recursive: true });
 copyFileSync(join(here, 'shell.html'), join(work, 'web', 'shell.html'));
 writeFileSync(join(work, '.gdignore'), '');
 run('--import');
