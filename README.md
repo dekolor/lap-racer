@@ -16,5 +16,8 @@ A 3D driving game made with [Godot 4.8](https://godotengine.org). Drive a lap of
 | M | Sound on or off (starts off) |
 | F11 | Full screen |
 
+## Tests
+Run `node tests/run.mjs`. The [testing plan](docs/testing-plan.md) says what it checks.
+
 ## Credits
 The car model is by Eric Chadwick, licensed CC BY 4.0. The scanned textures and nature models are from [Poly Haven](https://polyhaven.com), CC0. Full details are in [car-game/CREDITS.md](car-game/CREDITS.md).
