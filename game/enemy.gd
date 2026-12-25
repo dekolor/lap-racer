@@ -17,7 +17,6 @@ func _physics_process(delta: float) -> void:
 	if not active or target == null:
 		return
 	_age += delta
-	# Grow in first, so a new enemy never hurts the player without warning.
 	scale = Vector3.ONE * clampf(_age / WARM_UP, 0.1, 1.0)
 	if _age < WARM_UP:
 		return

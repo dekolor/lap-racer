@@ -1,19 +1,21 @@
 shader_type spatial;
 render_mode cull_disabled;
-// Distant trees: a picture of the scanned tree that turns to face the camera, but is lit like the real thing.
 
 uniform sampler2D colour : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D directions : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float hide_within = 0.0;
+uniform float only_row = -1.0;
+uniform vec2 tallness = vec2(1.0);
+uniform vec3 tint = vec3(1.0);
 varying vec3 vary;
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	float pick = fract(sin(dot(root.xz, vec2(12.99, 78.23))) * 43758.5);
-	float cell = floor(pick * 3.999);
+	float cell = only_row < 0.0 ? floor(pick * 3.999) : only_row;
 	float grow = length(MODEL_MATRIX[1].xyz);
 	vary = mix(vec3(0.62, 0.8, 0.62), vec3(1.0, 0.98, 0.8), fract(pick * 7.3));
-	float stretch = hide_within > 0.0 ? 1.0 : mix(1.05, 1.75, fract(pick * 13.7));
+	float stretch = mix(tallness.x, tallness.y, fract(pick * 13.7));
 	vec3 to_camera = CAMERA_POSITION_WORLD - root;
 	vec3 ahead = normalize(vec3(to_camera.x, 0.0, to_camera.z));
 	vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), ahead));
@@ -36,9 +38,8 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.4;
 	vec3 facing = texture(directions, UV).rgb * 2.0 - 1.0;
 	facing.x *= UV2.x;
-	// Blend in a rounded shape so whole crowns catch the light on one side.
 	NORMAL = normalize(TANGENT * facing.x + BINORMAL * (facing.y + 0.35) + normalize(NORMAL) * max(facing.z, 0.2));
-	ALBEDO = texel.rgb * vary * 0.85;
+	ALBEDO = texel.rgb * tint * vary * 0.85;
 	BACKLIGHT = ALBEDO * 0.4;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.15;

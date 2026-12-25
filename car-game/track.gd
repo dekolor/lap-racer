@@ -3,7 +3,6 @@ extends Node3D
 const HALF_WIDTH := 6.5
 const KERB_WIDTH := 0.8
 
-# Corners of the circuit as (x, z), in driving order. The first is the start line.
 const CORNERS: Array[Vector2] = [
 	Vector2(-60, 0), Vector2(-60, 45), Vector2(-38, 78), Vector2(2, 70), Vector2(20, 35),
 	Vector2(52, 25), Vector2(88, 45), Vector2(116, 18), Vector2(102, -32), Vector2(62, -50),
@@ -22,7 +21,6 @@ func _ready() -> void:
 	_place_cones()
 
 
-## Distance along the lap, from 0 at the start line up to length.
 func progress_of(point: Vector3) -> float:
 	return curve.get_closest_offset(Vector3(point.x, 0, point.z))
 
@@ -32,7 +30,6 @@ func distance_from_centre(point: Vector3) -> float:
 	return flat.distance_to(curve.get_closest_point(flat))
 
 
-## Position on the centre line, with +Z pointing in the driving direction.
 func pose_at(offset: float) -> Transform3D:
 	var here := curve.sample_baked(fposmod(offset, length))
 	var direction := curve.sample_baked(fposmod(offset + 1.0, length)) - here
@@ -85,7 +82,6 @@ func _use_asphalt(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("asphalt_arm", preload("res://assets/asphalt_track/asphalt_track_arm_2k.jpg"))
 
 
-## Sweeps a cross-section, given as (sideways, height), around the lap.
 func _ribbon(profile: Array[Vector2], material: Material) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -102,7 +98,6 @@ func _ribbon(profile: Array[Vector2], material: Material) -> void:
 				a * Vector3(p.x, p.y, 0), a * Vector3(q.x, q.y, 0), b * Vector3(q.x, q.y, 0), b * Vector3(p.x, p.y, 0)]
 			var uvs: Array[Vector2] = [Vector2(p.x, from), Vector2(q.x, from), Vector2(q.x, to), Vector2(p.x, to)]
 			var slope := (q - p).normalized() * signf(q.x - p.x)
-			# Keep the same face up on both sides of the road.
 			for index: int in ([0, 1, 2, 0, 2, 3] if q.x > p.x else [2, 1, 0, 3, 2, 0]):
 				st.set_normal((a.basis * Vector3(-slope.y, slope.x, 0)).normalized())
 				st.set_uv(uvs[index])
@@ -116,7 +111,6 @@ func _ribbon(profile: Array[Vector2], material: Material) -> void:
 
 
 
-## Orange road cone with a rubber foot and a reflective sleeve.
 func _cone_mesh() -> ArrayMesh:
 	var orange := StandardMaterial3D.new()
 	orange.albedo_color = Color(0.85, 0.16, 0.02)
@@ -127,7 +121,6 @@ func _cone_mesh() -> ArrayMesh:
 	var black := StandardMaterial3D.new()
 	black.albedo_color = Color(0.03, 0.03, 0.03)
 	var mesh := ArrayMesh.new()
-	# Each part is (bottom, top, radius at the bottom, radius at the top).
 	var parts := [[-0.41, 0.0, 0.17, 0.115, orange], [0.0, 0.2, 0.118, 0.092, white], [0.2, 0.45, 0.09, 0.055, orange]]
 	for part: Array in parts:
 		var piece := CylinderMesh.new()
@@ -149,17 +142,24 @@ func _add_part(mesh: ArrayMesh, piece: PrimitiveMesh, height: float, material: M
 	st.commit(mesh)
 
 
-## Light cones along the kerbs that go flying when hit.
 func _place_cones() -> void:
 	var mesh := _cone_mesh()
 	var shape := CylinderShape3D.new()
 	shape.radius = 0.25
 	shape.height = 0.9
-	for i in 24:
-		var pose := pose_at(length * (i + 0.5) / 24.0)
+	var spots: Array[Vector2] = []
+	for i in 4:
+		spots.append(Vector2(-42.0 + 2.4 * i, 9.6 + 0.35 * i))
+		spots.append(Vector2(30.0 + 2.4 * i, 10.6 - 0.35 * i))
+	for apex: float in [82.0, 170.0, 252.0, 300.0, 372.0, 470.0]:
+		var inside := signf(pose_at(apex - 8.0).basis.z.signed_angle_to(pose_at(apex + 8.0).basis.z, Vector3.UP))
+		for i in 2:
+			spots.append(Vector2(apex + 1.8 * i, inside * (HALF_WIDTH + 1.5)))
+	for spot in spots:
+		var pose := pose_at(spot.x)
 		var cone := RigidBody3D.new()
 		cone.mass = 4.0
-		cone.position = pose * Vector3((HALF_WIDTH + 1.4) * (1 if i % 2 == 0 else -1), 0.46, 0)
+		cone.position = pose * Vector3(spot.y, 0.46, 0)
 		var visual := MeshInstance3D.new()
 		visual.mesh = mesh
 		cone.add_child(visual)

@@ -1,6 +1,5 @@
 shader_type spatial;
 render_mode cull_disabled;
-// Metallic car paint under clear lacquer.
 
 uniform vec3 base : source_color = vec3(0.5, 0.01, 0.01);
 uniform float metallic = 0.3;
@@ -18,7 +17,6 @@ float sparkle(vec3 p) {
 }
 
 void fragment() {
-	// Panel edges can be thinner than a pixel. Reflections there would flicker, so fade them out.
 	float bend = smoothstep(0.06, 0.25, length(fwidth(NORMAL)));
 	float near = 1.0 - smoothstep(2.0, 7.0, length(VERTEX));
 	float flake = (sparkle(local * 900.0) - 0.5) * flakes * near;

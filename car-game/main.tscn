@@ -6,6 +6,8 @@
 [ext_resource type="Shader" path="res://sky.gdshader" id="4"]
 [ext_resource type="Texture2D" path="res://assets/sky/sky.hdr" id="6"]
 [ext_resource type="Script" path="res://scenery.gd" id="5"]
+[ext_resource type="Script" path="res://chase_camera.gd" id="7"]
+[ext_resource type="Script" path="res://skid_marks.gd" id="8"]
 
 [sub_resource type="SystemFont" id="font"]
 font_names = PackedStringArray("Bahnschrift", "Segoe UI", "Arial")
@@ -83,6 +85,10 @@ script = ExtResource("5")
 [node name="Camera" type="Camera3D" parent="."]
 physics_interpolation_mode = 2
 far = 1500.0
+script = ExtResource("7")
+
+[node name="SkidMarks" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("8")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 

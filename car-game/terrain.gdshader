@@ -24,7 +24,6 @@ void fragment() {
 	vec3 turf = texture(turf_colour, p * 0.37).rgb;
 	turf = mix(turf, texture(turf_colour, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p * 0.09).rgb, 0.4);
 	float value = dot(turf, vec3(0.35, 0.6, 0.05));
-	// The scan is mostly bare soil; grade it towards mown grass, keeping some earth showing.
 	vec3 lush = value * vec3(0.95, 1.45, 0.36);
 	vec3 dry = value * vec3(1.65, 1.6, 0.62);
 	vec3 colour = mix(lush, dry, smoothstep(0.38, 0.72, large * 0.6 + medium * 0.4));

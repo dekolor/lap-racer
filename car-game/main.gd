@@ -23,7 +23,6 @@ var _message_for := 0.0
 
 
 func _enter_tree() -> void:
-	# Silent until the player turns sound on with M.
 	AudioServer.set_bus_mute(0, true)
 
 
@@ -38,7 +37,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _ready() -> void:
 	best_time = _load_best()
 	car.place_at(track.pose_at(START_OFFSET).translated(Vector3.UP * 0.1))
-	_move_camera(1.0)
+	camera.snap()
 	_show_message("Hold W or Up to drive\nCross the line to start the clock", 6.0)
 
 
@@ -56,7 +55,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_move_camera(1.0 - exp(-7.0 * delta))
+	camera.follow(delta)
 	speed_label.text = "%d km/h" % roundi(absf(car.speed) * 3.6)
 	times_label.text = "Lap %d\nTime  %s\nLast   %s\nBest   %s" % [
 		lap, _format(lap_time), _format(last_time), _format(best_time)]
@@ -64,7 +63,6 @@ func _process(delta: float) -> void:
 	message.visible = _message_for > 0.0
 
 
-## The sectors must be passed in order, so cutting across the grass doesn't count as a lap.
 func _check_sector() -> void:
 	var sector := int(track.progress_of(car.global_position) / track.length * SECTORS) % SECTORS
 	if sector != next_sector:
@@ -91,19 +89,9 @@ func _cross_line() -> void:
 
 func _reset_car() -> void:
 	_flipped_for = 0.0
-	# Before the clock starts, go back to the grid rather than the nearest bit of road.
 	var offset: float = track.progress_of(car.global_position) if lap > 0 else START_OFFSET
 	car.place_at(track.pose_at(offset).translated(Vector3.UP * 0.1))
-	_move_camera(1.0)
-
-
-func _move_camera(weight: float) -> void:
-	var pose := car.get_global_transform_interpolated()
-	var ahead := Vector3(pose.basis.z.x, 0, pose.basis.z.z).normalized()
-	var goal := pose.origin - ahead * 5.4 + Vector3.UP * 1.95
-	camera.global_position = camera.global_position.lerp(goal, weight)
-	camera.look_at(pose.origin + ahead * 3.0 + Vector3.UP * 0.95)
-	camera.fov = lerpf(56.0, 72.0, clampf(absf(car.speed) / car.TOP_SPEED, 0.0, 1.0))
+	camera.snap()
 
 
 func _show_message(text: String, seconds: float) -> void:

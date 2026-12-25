@@ -1,6 +1,5 @@
 shader_type spatial;
 render_mode cull_disabled;
-// UV is in metres: x across the road from the centre line, y along the lap.
 
 uniform sampler2D noise : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D asphalt_colour : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -25,13 +24,11 @@ void fragment() {
 	float fine = texture(noise, p * 0.9).r;
 	vec2 near_uv = p * 0.42;
 	vec3 stone = texture(asphalt_colour, near_uv).rgb;
-	// A second, turned and larger copy hides the repeat.
 	vec3 stone_wide = texture(asphalt_colour, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p * 0.13).rgb;
 	stone = mix(stone, stone_wide, 0.35);
 	stone = mix(vec3(dot(stone, vec3(0.3, 0.6, 0.1))), stone, 0.35) * vec3(0.96, 1.0, 1.06);
 	vec3 asphalt = stone * mix(2.3, 3.9, large * 0.7 + medium * 0.3);
 
-	// Rubber laid down on a wandering racing line, in several overlapping tyre tracks.
 	float line_x = 2.3 * sin(p.y * 0.0322) + 0.8 * sin(p.y * 0.0858);
 	float rubber = 0.0;
 	for (float i = -2.0; i < 3.0; i += 1.0) {
@@ -52,7 +49,6 @@ void fragment() {
 		paint = 1.0;
 		paint_colour = mix(vec3(0.025), vec3(0.62), square);
 	}
-	// Grid slots behind the line.
 	float back = 586.0 - p.y;
 	if (back > 2.0 && back < 50.0) {
 		float slot = mod(back - 2.0, 8.0);

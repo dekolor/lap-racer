@@ -28,7 +28,6 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_VELOCITY
 	move_and_slide()
 
-	# Roll the visible ball to match the distance travelled.
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	if flat.length() > 0.05:
 		ball.global_rotate(Vector3.UP.cross(flat).normalized(), flat.length() * delta / RADIUS)

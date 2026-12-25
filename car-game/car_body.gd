@@ -1,23 +1,32 @@
 extends Node3D
-## Dresses the physics car with the Car Concept model and moves its wheels.
 
 const MODEL := preload("res://assets/car_concept/CarConcept.glb")
-const RIDE_HEIGHT := 0.11  # where the ground sits below the physics body at rest
-const AXLE_SHIFT := -0.087  # centres the wheelbase on the physics body
+const RIDE_HEIGHT := 0.11
+const AXLE_SHIFT := -0.087
 const PAINT := Color(0.52, 0.008, 0.012)
+const ROLL := 0.0017
+const PITCH_BRAKING := 0.0016
+const PITCH_POWER := 0.0032
+const SPRING := 95.0
+const DAMPING := 11.0
+const PIVOT_HEIGHT := 0.35
 
 var brake_material := StandardMaterial3D.new()
 
 var _materials := {}
 var _calipers := {}
+var _shell := Node3D.new()
+var _tilt := Vector2.ZERO
+var _tilt_speed := Vector2.ZERO
 
 
 func _ready() -> void:
 	_make_materials()
 	var model := MODEL.instantiate() as Node3D
-	model.position = Vector3(0, RIDE_HEIGHT, AXLE_SHIFT)
-	add_child(model)
-	# Trademarked logos aren't covered by the model's licence, so they stay off the car.
+	_shell.position.y = PIVOT_HEIGHT
+	add_child(_shell)
+	model.position = Vector3(0, RIDE_HEIGHT - PIVOT_HEIGHT, AXLE_SHIFT)
+	_shell.add_child(model)
 	for part: String in ["License Plate", "InteriorSteeringEmblem"]:
 		(model.find_child(part, true, false) as Node3D).hide()
 	var wheels := {"WheelFrontL": "FrontLeft", "WheelFrontR": "FrontRight", "WheelRearL": "RearLeft", "WheelRearR": "RearRight"}
@@ -27,8 +36,15 @@ func _ready() -> void:
 		_dress(mesh)
 
 
+func _physics_process(delta: float) -> void:
+	var push: Vector3 = get_parent().acceleration
+	var pitch := -push.z * (PITCH_POWER if push.z > 0.0 else PITCH_BRAKING)
+	_tilt_speed += ((Vector2(pitch, push.x * ROLL) - _tilt) * SPRING - _tilt_speed * DAMPING) * delta
+	_tilt += _tilt_speed * delta
+	_shell.rotation = Vector3(_tilt.x, 0, _tilt.y)
+
+
 func _process(_delta: float) -> void:
-	# Calipers follow the suspension and steering, but don't spin with the wheel.
 	for wheel: VehicleWheel3D in _calipers:
 		var turn: float = get_parent().steering if wheel.use_as_steering else 0.0
 		_calipers[wheel].transform = Transform3D(Basis(Vector3.UP, turn), wheel.position)
@@ -42,7 +58,6 @@ func _mount_wheel(source: Node3D, wheel: VehicleWheel3D) -> void:
 			var caliper := Node3D.new()
 			add_child(caliper)
 			caliper.add_child(part)
-			# Turn it round the axle to sit on the side facing the middle of the car.
 			var middle := part.get_aabb().get_center()
 			var goal := atan2(0.35, -signf(wheel.position.z))
 			var angle := atan2(middle.y, middle.z) - goal

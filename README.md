@@ -2,7 +2,7 @@
 
 A 3D driving game made with [Godot 4.8](https://godotengine.org). Drive a lap of the circuit and beat your best time.
 
-![The car on the start straight](docs/screenshot.png)
+![The car in the first corner](docs/screenshot.png)
 
 ## Play
 1. Install Godot 4.8 or newer.

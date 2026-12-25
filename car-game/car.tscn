@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://car.gd" id="1"]
 [ext_resource type="Script" path="res://car_body.gd" id="2"]
+[ext_resource type="Script" path="res://tyre_effects.gd" id="3"]
 
 [sub_resource type="BoxShape3D" id="body_shape"]
 size = Vector3(2.1, 0.55, 4.3)
@@ -85,3 +86,6 @@ damping_relaxation = 5.5
 
 [node name="Body" type="Node3D" parent="."]
 script = ExtResource("2")
+
+[node name="TyreEffects" type="Node3D" parent="."]
+script = ExtResource("3")

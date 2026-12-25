@@ -1,6 +1,5 @@
 shader_type spatial;
 render_mode cull_disabled;
-// Scanned leaves, twigs and grass: moved by the wind and lit through from behind.
 
 uniform sampler2D colour : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D arm : filter_linear_mipmap_anisotropic;
@@ -9,7 +8,7 @@ uniform float sway = 0.02;
 uniform float flutter = 0.0;
 uniform float see_through = 0.5;
 uniform float upright = 0.0;
-uniform float fade_from = 0.0;  // 0 keeps it at every distance
+uniform float fade_from = 0.0;
 uniform bool shaded_inside = false;
 varying float shade;
 varying vec3 vary;

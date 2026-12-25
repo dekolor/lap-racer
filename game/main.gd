@@ -11,7 +11,6 @@ const FALL_HEIGHT := -5.0
 const CRYSTALS_PER_ENEMY := 4
 const MAX_ENEMIES := 6
 const RESTART_DELAY := 0.6
-# How far the camera drifts with the player. Low, so the whole arena stays in view.
 const CAMERA_FOLLOW := 0.1
 
 var state := State.READY
@@ -93,7 +92,6 @@ func _on_crystal_collected() -> void:
 	if state != State.PLAYING:
 		return
 	score += 1
-	# Deferred because this runs inside a physics callback.
 	_place_crystal.call_deferred()
 	if score % CRYSTALS_PER_ENEMY == 0 and enemies.get_child_count() < MAX_ENEMIES:
 		_spawn_enemy.call_deferred()
@@ -119,7 +117,6 @@ func _place_crystal() -> void:
 	crystal.position = _free_spot(5.0, 0.8)
 
 
-## A random spot on the platform, clear of blocks and away from the player.
 func _free_spot(min_player_distance: float, height: float) -> Vector3:
 	var spot := Vector3.ZERO
 	for attempt in 100:

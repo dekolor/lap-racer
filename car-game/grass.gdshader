@@ -1,6 +1,5 @@
 shader_type spatial;
 render_mode cull_disabled;
-// Fine blades that fill the gaps between the scanned tufts, coloured by the turf beneath them.
 
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 varying vec3 tint;
@@ -21,7 +20,6 @@ void vertex() {
 }
 
 void fragment() {
-	// Lit as if part of the ground, so blades blend into the field.
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	ALBEDO = tint * mix(0.4, 1.2, height);
 	BACKLIGHT = tint * height * 0.6;
