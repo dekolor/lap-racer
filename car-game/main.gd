@@ -16,6 +16,7 @@ var _message_for := 0.0
 
 @onready var car: VehicleBody3D = $Car
 @onready var track: Node3D = $Track
+@onready var scenery: Node3D = $Scenery
 @onready var camera: Camera3D = $Camera
 @onready var speed_label: Label = $HUD/Speed
 @onready var times_label: Label = $HUD/Times
@@ -43,10 +44,11 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var from_centre: float = track.distance_from_centre(car.global_position)
-	car.off_road = from_centre > track.HALF_WIDTH + track.KERB_WIDTH
+	var in_pits: bool = scenery.trackside.in_pit_lane(car.global_position)
+	car.off_road = from_centre > track.HALF_WIDTH + track.KERB_WIDTH and not in_pits
 	if lap > 0:
 		lap_time += delta
-	if from_centre < 12.0:
+	if from_centre < 12.0 or in_pits:
 		_check_sector()
 
 	_flipped_for = _flipped_for + delta if car.global_basis.y.y < 0.3 else 0.0

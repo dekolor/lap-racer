@@ -36,6 +36,15 @@ func covered(offset: float, x: float) -> bool:
 	return absf(x) > KERB_EDGE - 0.2 and absf(x) < maxf(tarmac[side][i], gravel[side][i]) + 0.05
 
 
+func in_pit_lane(point: Vector3) -> bool:
+	if Buildings.GARAGE_FLOOR.has_point(Vector2(point.x, point.z)):
+		return true
+	var offset: float = track.progress_of(point)
+	var i := posmod(int(offset), bend.size())
+	var x: float = (track.pose_at(offset).affine_inverse() * point).x
+	return pit[1][i] - pit[0][i] > 0.1 and x > pit[0][i] - 0.1 and x < pit[1][i]
+
+
 func _from_start(i: int) -> float:
 	return i if i < track.length / 2.0 else i - track.length
 
@@ -50,7 +59,7 @@ func _measure() -> void:
 	rough.frequency = 0.21
 	for i in metres:
 		var u := _from_start(i)
-		var open := smoothstep(-68.0, -46.0, u) * (1.0 - smoothstep(42.0, 62.0, u))
+		var open := smoothstep(-46.0, -34.0, u) * (1.0 - smoothstep(30.0, 46.0, u))
 		var wide := smoothstep(-64.0, -36.0, u) * (1.0 - smoothstep(34.0, 58.0, u))
 		pit[0].append(lerpf(KERB_EDGE, 11.4, open))
 		pit[1].append(lerpf(KERB_EDGE, 22.2, wide))
@@ -110,7 +119,8 @@ func _build_ground() -> void:
 		var a := PackedFloat32Array()
 		var b := PackedFloat32Array()
 		for i in bend.size():
-			var room: bool = pit[1][i] - pit[0][i] > line[1] + 0.3
+			var beside_garages: bool = pit[0][i] > 11.3
+			var room: bool = pit[1][i] - pit[0][i] > line[1] + 0.3 and (line[0] < 1.0 or beside_garages)
 			a.append(pit[0][i] + line[0])
 			b.append(pit[0][i] + line[1] if room else 0.0)
 		_strip(paint, a, b, 0.028, 1.0)
@@ -302,7 +312,7 @@ func _build_pit_signs() -> void:
 	var signs := Kit.printed(Kit.SIGNS)
 	var post := Kit.paint(noise, Color(0.55, 0.57, 0.58), 0.5, 0.4)
 	var kit := Kit.new()
-	for item: Array in [[-55.0, 9.0, Rect2(0, 1432, 512, 256), 1.8], [-37.0, 9.4, Rect2(1024, 1432, 256, 256), 0.8], [36.0, 9.2, Rect2(512, 1432, 512, 256), 1.8]]:
+	for item: Array in [[-55.0, 12.7, Rect2(0, 1432, 512, 256), 1.8], [-37.0, 9.4, Rect2(1024, 1432, 256, 256), 0.8], [36.0, 9.2, Rect2(512, 1432, 512, 256), 1.8]]:
 		kit.place = track.pose_at(item[0]).translated_local(Vector3(item[1], 0, 0))
 		var size := Vector2(item[3], 0.85)
 		kit.box(post, Vector3(size.x + 0.04, size.y + 0.04, 0.04), Vector3(0, 1.75, 0.03))

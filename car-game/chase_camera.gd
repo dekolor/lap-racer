@@ -97,7 +97,7 @@ func _add_shaking(delta: float) -> void:
 	if car.off_road:
 		ground = SHAKE_GRASS
 		rough = minf(_pace * 2.5, 1.0)
-	elif track.distance_from_centre(car.global_position) > track.HALF_WIDTH - 0.9:
+	elif absf(track.distance_from_centre(car.global_position) - track.HALF_WIDTH - 0.4) < 1.3:
 		ground = SHAKE_KERB
 		rough = minf(_pace * 1.5, 1.0)
 	_shake = _shake.lerp(Vector3(ground.x * rough, ground.y * rough, ground.z), 1.0 - exp(-10.0 * delta))

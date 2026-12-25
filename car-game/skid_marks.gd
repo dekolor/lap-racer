@@ -91,7 +91,7 @@ func _hide_piece(i: int) -> void:
 
 func _on_surface(point: Vector3) -> Vector3:
 	var past_edge: float = track.distance_from_centre(point) - track.HALF_WIDTH
-	var height := lerpf(0.03, 0.075, clampf(past_edge / 0.5, 0.0, 1.0))
+	var height := lerpf(0.03, 0.075, clampf(past_edge / 0.5, 0.0, 1.0)) if past_edge < 0.9 else 0.03
 	return Vector3(point.x, height + HEIGHT_ABOVE_ROAD, point.z)
 
 

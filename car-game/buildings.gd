@@ -1,6 +1,7 @@
 extends Node3D
 
 const Kit := preload("res://kit.gd")
+const GARAGE_FLOOR := Rect2(-39.3, -25, 10, 48)
 const BAY := 6.0
 const ROWS := 12
 const RISE := 0.42
