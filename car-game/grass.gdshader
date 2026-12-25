@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#include "res://colour_space.gdshaderinc"
+
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 varying vec3 tint;
 varying float height;
@@ -21,8 +23,8 @@ void vertex() {
 
 void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-	ALBEDO = tint * mix(0.4, 1.2, height);
-	BACKLIGHT = tint * height * 0.6;
+	ALBEDO = to_output(tint * mix(0.4, 1.2, height));
+	BACKLIGHT = to_output(tint * height * 0.6);
 	ROUGHNESS = 0.8;
 	SPECULAR = 0.2;
 }

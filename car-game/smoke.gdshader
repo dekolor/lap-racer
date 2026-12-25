@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode depth_draw_never, cull_disabled, diffuse_lambert_wrap, specular_disabled, skip_vertex_transform;
 
+#include "res://colour_space.gdshaderinc"
+
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform sampler2D depth : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec3 tint : source_color = vec3(0.8);
@@ -27,14 +29,17 @@ void fragment() {
 	density *= smoothstep(0.0, 0.25, body);
 
 	float raw = texture(depth, SCREEN_UV).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	raw = raw * 2.0 - 1.0;
+#endif
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
 	float gap = VERTEX.z - behind.z / behind.w;
 	density *= clamp(gap / 0.35, 0.0, 1.0) * smoothstep(0.8, 2.8, -VERTEX.z);
 
 	vec2 bulge = facing * 0.8 + (vec2(lumps, wisps) - 0.5) * 1.2;
 	NORMAL = normalize(vec3(bulge, 0.7));
-	ALBEDO = tint * mix(0.8, 1.0, lumps);
-	BACKLIGHT = tint * 0.25;
+	ALBEDO = to_output(to_light(tint) * mix(0.8, 1.0, lumps));
+	BACKLIGHT = to_output(to_light(tint) * 0.25);
 	ROUGHNESS = 1.0;
 	ALPHA = density * COLOR.a;
 }

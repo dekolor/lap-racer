@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#include "res://colour_space.gdshaderinc"
+
 uniform sampler2D colour : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D arm : filter_linear_mipmap_anisotropic;
 uniform vec3 tint = vec3(1.0);
@@ -31,8 +33,9 @@ void vertex() {
 void fragment() {
 	vec4 texel = texture(colour, UV);
 	vec3 mapped = texture(arm, UV).rgb;
-	ALBEDO = texel.rgb * tint * vary * shade;
-	BACKLIGHT = ALBEDO * see_through;
+	vec3 leaf = to_light(texel.rgb) * tint * vary * shade;
+	ALBEDO = to_output(leaf);
+	BACKLIGHT = to_output(leaf * see_through);
 	ROUGHNESS = max(mapped.g, 0.6);
 	SPECULAR = mix(0.25, 0.06, upright);
 	AO = shade;

@@ -1,5 +1,6 @@
 extends Node3D
 
+const BrowserLook := preload("res://browser_look.gd")
 const SECTORS := 12
 const START_OFFSET := -10.0
 const FLIP_RESET_TIME := 1.5
@@ -36,10 +37,23 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _ready() -> void:
+	if BrowserLook.active():
+		BrowserLook.apply(($Environment as WorldEnvironment).environment, $Sun)
 	best_time = _load_best()
 	car.place_at(track.pose_at(START_OFFSET).translated(Vector3.UP * 0.1))
 	camera.snap()
+	if BrowserLook.active():
+		await _warm_up()
 	_show_message("Hold W or Up to drive\nCross the line to start the clock", 6.0)
+
+
+func _warm_up() -> void:
+	var cover: CanvasLayer = preload("res://browser_warm_up.gd").new()
+	add_child(cover)
+	cover.run(self)
+	await cover.finished
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.dispatchEvent(new Event('gameready'))")
 
 
 func _physics_process(delta: float) -> void:

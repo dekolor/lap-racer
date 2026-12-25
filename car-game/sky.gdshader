@@ -1,5 +1,7 @@
 shader_type sky;
 
+#include "res://colour_space.gdshaderinc"
+
 uniform sampler2D photo : filter_linear, repeat_enable, hint_default_black;
 uniform float energy = 1.0;
 
@@ -11,5 +13,5 @@ void sky() {
 	if (EYEDIR.y < 0.0) {
 		colour = mix(colour, vec3(0.1, 0.1, 0.075), smoothstep(0.0, 0.08, -EYEDIR.y));
 	}
-	COLOR = colour * energy;
+	COLOR = to_output(colour * energy);
 }

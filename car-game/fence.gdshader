@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled;
 
+#include "res://colour_space.gdshaderinc"
+
 uniform float cell = 0.075;
 uniform float wire = 0.03;
 
@@ -13,7 +15,7 @@ float covered(float value) {
 
 void fragment() {
 	vec2 diamond = vec2(UV.x + UV.y, UV.x - UV.y) / cell;
-	ALBEDO = vec3(0.3, 0.31, 0.32);
+	ALBEDO = to_output(vec3(0.3, 0.31, 0.32));
 	METALLIC = 0.4;
 	ROUGHNESS = 0.5;
 	ALPHA = 1.0 - (1.0 - covered(diamond.x)) * (1.0 - covered(diamond.y));

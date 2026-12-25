@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#include "res://colour_space.gdshaderinc"
+
 uniform sampler2D colour : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D directions : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float hide_within = 0.0;
@@ -34,13 +36,20 @@ void vertex() {
 
 void fragment() {
 	vec4 texel = texture(colour, UV);
-	ALPHA = min(texel.a * (1.0 + 0.35 * textureQueryLod(colour, UV).x), 1.0);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec2 texels = UV * vec2(textureSize(colour, 0));
+	float level = max(0.5 * log2(max(dot(dFdx(texels), dFdx(texels)), dot(dFdy(texels), dFdy(texels)))), 0.0);
+#else
+	float level = textureQueryLod(colour, UV).x;
+#endif
+	ALPHA = min(texel.a * (1.0 + 0.35 * level), 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.4;
-	vec3 facing = texture(directions, UV).rgb * 2.0 - 1.0;
+	vec3 facing = to_light(texture(directions, UV).rgb) * 2.0 - 1.0;
 	facing.x *= UV2.x;
 	NORMAL = normalize(TANGENT * facing.x + BINORMAL * (facing.y + 0.35) + normalize(NORMAL) * max(facing.z, 0.2));
-	ALBEDO = texel.rgb * tint * vary * 0.85;
-	BACKLIGHT = ALBEDO * 0.4;
+	vec3 leaf = to_light(texel.rgb) * tint * vary * 0.85;
+	ALBEDO = to_output(leaf);
+	BACKLIGHT = to_output(leaf * 0.4);
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.15;
 }
