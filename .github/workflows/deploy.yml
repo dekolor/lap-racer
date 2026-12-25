@@ -16,24 +16,24 @@ env:
   WRANGLER_SEND_METRICS: false
 
 jobs:
-  tests:
-    uses: ./.github/workflows/tests.yml
-
   deploy:
-    needs: tests
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v7
+
       - uses: actions/setup-node@v7
         with:
           node-version: 24
 
-      - name: Get the tested browser version
-        uses: actions/download-artifact@v8
-        with:
-          name: web-build
-          path: web-build
+      - uses: ./.github/actions/godot
+
+      - name: Build the browser version
+        run: node web/build.mjs "$PWD/godot/godot"
+
+      - name: Check the files
+        run: node tests/web-files.mjs
 
       - name: Deploy
         env:

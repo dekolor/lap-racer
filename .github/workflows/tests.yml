@@ -3,17 +3,13 @@ name: Tests
 on:
   pull_request:
     branches: [main]
-  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
   group: tests-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-env:
-  GODOT_VERSION: 4.8-stable
+  cancel-in-progress: true
 
 jobs:
   game:
@@ -28,12 +24,13 @@ jobs:
           node-version: 24
 
       - uses: ./.github/actions/godot
+        id: godot
 
       - name: Restore prepared models and textures
         uses: actions/cache@v6
         with:
           path: car-game/.godot
-          key: game-files-${{ env.GODOT_VERSION }}-${{ hashFiles('car-game/assets/**') }}
+          key: game-files-${{ steps.godot.outputs.version }}-${{ hashFiles('car-game/assets/**') }}
 
       - name: Test the game
         run: node tests/run.mjs "$PWD/godot/godot" game
@@ -53,13 +50,3 @@ jobs:
 
       - name: Build and test the browser version
         run: node tests/run.mjs "$PWD/godot/godot" web
-
-      - name: Keep the browser version
-        uses: actions/upload-artifact@v7
-        with:
-          name: web-build
-          path: web-build
-          if-no-files-found: error
-          include-hidden-files: true
-          compression-level: 0
-          retention-days: 7
