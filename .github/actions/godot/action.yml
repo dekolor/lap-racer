@@ -1,6 +1,16 @@
 name: Get Godot
 description: Puts Godot in godot/ and the browser export template in export-files/
 
+inputs:
+  version:
+    description: Godot release to use
+    default: 4.8-stable
+
+outputs:
+  version:
+    description: Godot release in use
+    value: ${{ inputs.version }}
+
 runs:
   using: composite
   steps:
@@ -11,11 +21,13 @@ runs:
         path: |
           godot
           export-files
-        key: godot-web-${{ env.GODOT_VERSION }}
+        key: godot-web-${{ inputs.version }}
 
     - name: Download Godot
       if: steps.godot.outputs.cache-hit != 'true'
       shell: bash
+      env:
+        GODOT_VERSION: ${{ inputs.version }}
       run: |
         mkdir -p downloads godot export-files
         cd downloads

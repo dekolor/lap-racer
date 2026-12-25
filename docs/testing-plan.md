@@ -1,6 +1,6 @@
 # Testing plan
 
-Every change goes through a pull request. The tests run by themselves on each pull request, and once more after a merge. The game goes online only if that last run passes.
+Every change goes through a pull request. The tests run by themselves on each pull request. GitHub blocks the merge until they pass and the branch includes the latest `main`. After a merge, GitHub builds the browser version, checks its files and puts it online.
 
 ## Run the tests
 
