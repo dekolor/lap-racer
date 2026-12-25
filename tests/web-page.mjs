@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
+const phone = process.argv[2] === 'phone';
+const shaderList = phone ? 'web/phone-shaders.json' : 'web/shaders.json';
 const START_LIMIT = 4 * 60;
 const BROWSERS = [
 	process.env.CHROME,
@@ -94,7 +96,7 @@ for (const domain of ['Runtime', 'Log', 'Page', 'Inspector']) {
 }
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${withoutDrawing})()` });
 const started = Date.now();
-await send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+await send('Page.navigate', { url: `http://127.0.0.1:${port}/${phone ? '?phone' : ''}` });
 const seconds = () => Math.round((Date.now() - started) / 1000);
 let ready = false;
 while (!ready && !problems.length && seconds() < START_LIMIT) {
@@ -105,17 +107,24 @@ const note = await ask('document.getElementById("note")?.textContent');
 check('the game starts', ready, ready ? `${seconds()} s` : `stopped after ${seconds()} s at "${note}"`);
 
 if (ready) {
-	const key = { key: 'w', code: 'KeyW', windowsVirtualKeyCode: 87 };
-	await send('Input.dispatchKeyEvent', { type: 'keyDown', ...key });
-	await wait(5);
-	await send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
+	if (phone) {
+		check('the game waits behind the menu', await ask('Phone.stats().paused && !document.getElementById("menu").hidden'), true);
+		await ask('document.getElementById("drive").click()');
+		await wait(5);
+		check('the Drive button starts the game', await ask('!Phone.stats().paused && document.getElementById("menu").hidden'), true);
+	} else {
+		const key = { key: 'w', code: 'KeyW', windowsVirtualKeyCode: 87 };
+		await send('Input.dispatchKeyEvent', { type: 'keyDown', ...key });
+		await wait(5);
+		await send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
+	}
 	check('the loading screen is gone', await ask('getComputedStyle(document.getElementById("cover")).display === "none"'), true);
 	const before = await ask('window.drawCalls');
 	await wait(2);
 	const after = await ask('window.drawCalls');
 	check('the game keeps drawing', after > before, `${after - before} calls in 2 s`);
 	const unknown = await ask('ReadyShaders.stats.unknown');
-	check('web/shaders.json has every shader', unknown === 0, unknown ? `${unknown} are new or changed, record it again as described in docs/testing-plan.md` : 'none missing');
+	check(`${shaderList} has every shader`, unknown === 0, unknown ? `${unknown} are new or changed, record it again as described in docs/testing-plan.md` : 'none missing');
 }
 check('no errors on the page', problems.length === 0, problems.length ? problems.join('\n').slice(0, 4000) : 'none');
 

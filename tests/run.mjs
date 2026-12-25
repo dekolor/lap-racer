@@ -11,9 +11,9 @@ const godot = named.length && statSync(named[0], { throwIfNoEntry: false })?.isF
 const headless = ['--headless', '--audio-driver', 'Dummy', '--path', game];
 const PROBLEM = /ERROR|rror:|FAIL/;
 
-const driven = (group) => ({
+const driven = (group, file = 'game.gd') => ({
 	command: godot,
-	args: [...headless, '--fixed-fps', '60', '-s', join(root, 'tests', 'game.gd'), '--', group],
+	args: [...headless, '--fixed-fps', '60', '-s', join(root, 'tests', file), '--', group],
 	needs: /^FINISHED \d+ checks, 0 failed/m,
 });
 const script = (...args) => ({ command: process.execPath, args: args.map((arg) => (arg.endsWith('.mjs') ? join(root, arg) : arg)) });
@@ -27,6 +27,8 @@ const GAME = {
 	crashes: driven('crashes'),
 	recovery: driven('recovery'),
 	sound: driven('sound'),
+	'phone-controls': driven('controls', 'phone.gd'),
+	'phone-laps': driven('laps', 'phone.gd'),
 };
 const SETS = { game: Object.keys(GAME), web: ['web'] };
 
@@ -57,7 +59,8 @@ function run(name, { command, args, needs, minutes = 5 }) {
 async function runWeb() {
 	return await run('browser build', { ...script('web/build.mjs', godot), minutes: 25 })
 		&& await run('browser files', script('tests/web-files.mjs'))
-		&& await run('browser page', script('tests/web-page.mjs'));
+		&& await run('browser page', script('tests/web-page.mjs'))
+		&& await run('phone page', script('tests/web-page.mjs', 'phone'));
 }
 
 const wanted = [...new Set((named.length ? named : Object.keys(SETS)).flatMap((name) => SETS[name] ?? [name]))];

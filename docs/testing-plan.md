@@ -29,6 +29,8 @@ A small driver in `tests/game.gd` plays the real game with the same controls as 
 | `crashes` | The car hits eight walls and buildings at 90 km/h, does not pass through, stays upright and can back off | The player must never get stuck |
 | `recovery` | A car on its roof is put back on its wheels, and R puts the car back on the track | The player must never get stuck |
 | `sound` | The game starts muted, and M turns the sound on and off | The game must start silent |
+| `phone-controls` | Tilt steering in every screen direction, several fingers at once, sliding between buttons, pause, and buttons that fit seven screen sizes | Phones differ a lot |
+| `phone-laps` | Laps by touch and by tilt, with and without steering help, are counted and never count as grass | The game must be easy on a phone |
 
 The limits are a little wider than today's numbers. If a change to the feel of the car is intended, change the limits in `tests/game.gd` in the same pull request.
 
@@ -40,11 +42,12 @@ The limits are a little wider than today's numbers. If a change to the feel of t
 | No file is over 25 MB | Cloudflare refuses larger files |
 | The parts join into files of the size the page expects | The game would not load |
 | The page starts in Chrome with no errors, the loading screen goes away and the game keeps drawing | Some mistakes appear only in the browser |
-| `web/shaders.json` has every shader the game uses | Missing shaders cause stutters in the first lap |
+| The same page test for the phone version: it waits behind the menu, and Drive starts it | Phones load a lighter game of their own |
+| `web/shaders.json` and `web/phone-shaders.json` have every shader the game uses | Missing shaders cause stutters in the first lap |
 
 The test machines have no graphics card, and drawing the game without one takes many minutes. So the page test prepares every shader and runs the game, but skips the painting itself. It cannot see a wrong picture.
 
-### When `web/shaders.json` is out of date
+### When a shader list is out of date
 
 This happens after a change to a shader or a material, and after a new Godot version. Record the list again on a computer with a graphics card:
 
@@ -52,6 +55,7 @@ This happens after a change to a shader or a material, and after a new Godot ver
 2. `node web/serve.mjs`
 3. Open `http://localhost:8060/?record` in Chrome and drive a full lap, with some skids and some grass.
 4. Wait until the browser console says `RECORDED`, then commit `web/shaders.json`.
+5. Do the same for phones at `http://localhost:8060/?record&phone`, and commit `web/phone-shaders.json`.
 
 ## By hand
 
@@ -63,6 +67,7 @@ Do these before a merge that changes how the game looks, sounds or runs.
 | At least 90 fps at 1080p on an RTX 4060 Laptop | It needs that computer |
 | How the car feels, and how the engine sounds | It is a matter of taste |
 | The browser version in Firefox and Safari | The tests use Chrome only |
+| The phone version on a real iPhone and Android phone: loading, speed, tilt, sound | It needs real phones |
 | F11 changes to full screen | The tests run without a window |
 
-After a merge, open https://lap-racer.pages.dev once and drive a few corners.
+After a merge, open https://racer.dekolor.ro once and drive a few corners.
